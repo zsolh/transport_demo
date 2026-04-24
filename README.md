@@ -5,11 +5,23 @@ A simplified browser-based transportation exchange app inspired by freight-board
 ## Features
 
 - Mobile-friendly dashboard, cargo board, truck board, and match board
+- Dispatcher console for changing order status and ETA from a phone
+- Client portal for shipment tracking by customer
+- Manager report with live polling for recent order changes and order health
+- Transport order file with change history and manual update workflow
 - Cargo posting form with lane, weight, volume, date, and price
 - Truck posting form with vehicle type, lane, capacity, date, and contact
 - Simple matching score based on origin, destination, capacity, and date
 - SQLite demo database by default
 - Render web service configuration in `render.yaml`
+
+## Main Screens
+
+- `/operations` - searchable order board
+- `/dispatcher` - dispatcher workspace with quick status updates
+- `/client` - client shipment portal
+- `/manager` - live manager report
+- `/cargo` and `/trucks` - freight exchange demo boards
 
 ## Run Locally
 

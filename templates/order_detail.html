@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Order file</p>
+      <h1>{{ order.order_no }}</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('operations') }}">Back to Orders</a>
+  </div>
+
+  <section class="split">
+    <article class="order-card detail-card">
+      <div class="order-topline">
+        <strong>{{ order.client }}</strong>
+        <span class="status {{ order.status|lower|replace(' ', '-') }}">{{ order.status }}</span>
+      </div>
+      <h2>{{ order.cargo }}</h2>
+      <dl>
+        <div><dt>Lane</dt><dd>{{ order.lane }}</dd></div>
+        <div><dt>Dispatcher</dt><dd>{{ order.dispatcher }}</dd></div>
+        <div><dt>Carrier</dt><dd>{{ order.carrier }}</dd></div>
+        <div><dt>Driver</dt><dd>{{ order.driver }} / {{ order.vehicle_plate }}</dd></div>
+        <div><dt>Pickup</dt><dd>{{ order.pickup_date }}</dd></div>
+        <div><dt>Delivery</dt><dd>{{ order.delivery_date }}</dd></div>
+        <div><dt>Price</dt><dd>€{{ order.price_eur }}</dd></div>
+        <div><dt>Margin</dt><dd>€{{ order.margin_eur }}</dd></div>
+      </dl>
+    </article>
+
+    <form method="post" class="card-form">
+      <label>Actor<input name="actor" value="{{ order.dispatcher }}" required></label>
+      <label>Status
+        <select name="status">
+          {% for status in statuses %}
+            <option value="{{ status }}" {% if order.status == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>ETA<input name="eta" value="{{ order.eta }}"></label>
+      <label>Issue<textarea name="issue">{{ order.issue }}</textarea></label>
+      <label>Change Note<textarea name="note" placeholder="Describe what changed for manager reporting"></textarea></label>
+      <button type="submit">Save Change</button>
+    </form>
+  </section>
+
+  <div class="section-heading">
+    <h2>Change History</h2>
+  </div>
+  <div class="stack-list">
+    {% for event in order.events %}
+      <article class="mini-row">
+        <strong>{{ event.event_type }} · {{ event.from_status }} -> {{ event.to_status }}</strong>
+        <span>{{ event.note }}</span>
+        <small>{{ event.actor }} / {{ event.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+      </article>
+    {% endfor %}
+  </div>
+{% endblock %}

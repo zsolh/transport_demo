@@ -1,6 +1,7 @@
 import os
+from datetime import datetime
 
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 
@@ -50,6 +51,45 @@ class Truck(db.Model):
     @property
     def lane(self):
         return f"{self.origin} -> {self.destination}"
+
+
+class TransportOrder(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_no = db.Column(db.String(40), nullable=False, unique=True)
+    client = db.Column(db.String(120), nullable=False)
+    dispatcher = db.Column(db.String(120), nullable=False)
+    carrier = db.Column(db.String(120), nullable=False)
+    driver = db.Column(db.String(120), nullable=False)
+    vehicle_plate = db.Column(db.String(40), nullable=False)
+    origin = db.Column(db.String(100), nullable=False)
+    destination = db.Column(db.String(100), nullable=False)
+    cargo = db.Column(db.String(140), nullable=False)
+    pickup_date = db.Column(db.String(50), nullable=False)
+    delivery_date = db.Column(db.String(50), nullable=False)
+    price_eur = db.Column(db.Integer, nullable=False)
+    margin_eur = db.Column(db.Integer, nullable=False)
+    status = db.Column(db.String(40), default="Booked")
+    priority = db.Column(db.String(20), default="Normal")
+    eta = db.Column(db.String(80), default="On schedule")
+    issue = db.Column(db.String(180), default="")
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    @property
+    def lane(self):
+        return f"{self.origin} -> {self.destination}"
+
+
+class OrderEvent(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    order_id = db.Column(db.Integer, db.ForeignKey("transport_order.id"), nullable=False)
+    actor = db.Column(db.String(120), nullable=False)
+    event_type = db.Column(db.String(80), nullable=False)
+    from_status = db.Column(db.String(40), default="")
+    to_status = db.Column(db.String(40), default="")
+    note = db.Column(db.String(255), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    order = db.relationship("TransportOrder", backref=db.backref("events", lazy=True, order_by="OrderEvent.created_at.desc()"))
 
 
 def seed_demo_data():
@@ -125,6 +165,75 @@ def seed_demo_data():
             ]
         )
 
+    if not TransportOrder.query.first():
+        orders = [
+            TransportOrder(
+                order_no="O-24001",
+                client="Nord Market",
+                dispatcher="Anna Kovacs",
+                carrier="Alpha Transport",
+                driver="M. Becker",
+                vehicle_plate="B-TR 8821",
+                origin="Berlin",
+                destination="Hamburg",
+                cargo="Electronics pallets",
+                pickup_date="2026-05-01",
+                delivery_date="2026-05-01",
+                price_eur=780,
+                margin_eur=120,
+                status="In transit",
+                priority="High",
+                eta="Arriving 15:20",
+            ),
+            TransportOrder(
+                order_no="O-24002",
+                client="MediCare AG",
+                dispatcher="Peter Nagy",
+                carrier="Danube Logistics",
+                driver="L. Steiner",
+                vehicle_plate="W-CL 2204",
+                origin="Vienna",
+                destination="Zurich",
+                cargo="Pharma goods",
+                pickup_date="2026-05-02",
+                delivery_date="2026-05-03",
+                price_eur=950,
+                margin_eur=180,
+                status="Booked",
+                priority="High",
+                eta="Awaiting pickup",
+                issue="Temperature certificate pending",
+            ),
+            TransportOrder(
+                order_no="O-24003",
+                client="HomeLine",
+                dispatcher="Anna Kovacs",
+                carrier="EuroFreight",
+                driver="J. Novak",
+                vehicle_plate="PRA 4912",
+                origin="Warsaw",
+                destination="Prague",
+                cargo="Furniture shipment",
+                pickup_date="2026-05-03",
+                delivery_date="2026-05-04",
+                price_eur=1200,
+                margin_eur=210,
+                status="Delayed",
+                priority="Normal",
+                eta="Delayed 90 minutes",
+                issue="Border queue reported",
+            ),
+        ]
+        db.session.add_all(orders)
+        db.session.flush()
+        db.session.add_all(
+            [
+                OrderEvent(order_id=orders[0].id, actor="Anna Kovacs", event_type="Status update", from_status="Loaded", to_status="In transit", note="Driver left Berlin hub."),
+                OrderEvent(order_id=orders[1].id, actor="Peter Nagy", event_type="Document check", from_status="Booked", to_status="Booked", note="Client asked for certificate upload."),
+                OrderEvent(order_id=orders[2].id, actor="EuroFreight", event_type="Delay", from_status="In transit", to_status="Delayed", note="ETA moved by 90 minutes."),
+            ]
+        )
+
     db.session.commit()
 
 
@@ -185,6 +294,38 @@ def build_matches():
     return sorted(matches, key=lambda item: item["score"], reverse=True)
 
 
+def order_metrics():
+    orders = TransportOrder.query.all()
+    revenue = sum(order.price_eur for order in orders)
+    margin = sum(order.margin_eur for order in orders)
+    delayed = sum(1 for order in orders if order.status == "Delayed")
+    active = sum(1 for order in orders if order.status not in ["Delivered", "Cancelled"])
+    return {
+        "active": active,
+        "delayed": delayed,
+        "revenue": revenue,
+        "margin": margin,
+        "changes": OrderEvent.query.count(),
+    }
+
+
+def status_options():
+    return ["Booked", "Assigned", "Loading", "In transit", "Delayed", "Delivered", "Cancelled"]
+
+
+def record_order_event(order, actor, event_type, old_status, note):
+    db.session.add(
+        OrderEvent(
+            order_id=order.id,
+            actor=actor,
+            event_type=event_type,
+            from_status=old_status,
+            to_status=order.status,
+            note=note,
+        )
+    )
+
+
 @app.route("/")
 def dashboard():
     return render_template(
@@ -196,6 +337,123 @@ def dashboard():
         newest_cargo=Cargo.query.order_by(Cargo.id.desc()).limit(3).all(),
         newest_trucks=Truck.query.order_by(Truck.id.desc()).limit(3).all(),
         matches=build_matches()[:3],
+        metrics=order_metrics(),
+        recent_events=OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(4).all(),
+    )
+
+
+@app.route("/operations")
+def operations():
+    query = request.args.get("search", "").strip()
+    status = request.args.get("status", "").strip()
+    orders_query = TransportOrder.query
+    if query:
+        orders_query = orders_query.filter(
+            or_(
+                TransportOrder.order_no.ilike(f"%{query}%"),
+                TransportOrder.client.ilike(f"%{query}%"),
+                TransportOrder.dispatcher.ilike(f"%{query}%"),
+                TransportOrder.origin.ilike(f"%{query}%"),
+                TransportOrder.destination.ilike(f"%{query}%"),
+                TransportOrder.carrier.ilike(f"%{query}%"),
+            )
+        )
+    if status:
+        orders_query = orders_query.filter_by(status=status)
+
+    orders = orders_query.order_by(TransportOrder.updated_at.desc()).all()
+    return render_template("operations.html", orders=orders, search=query, selected_status=status, statuses=status_options(), metrics=order_metrics())
+
+
+@app.route("/dispatcher")
+def dispatcher_workspace():
+    orders = TransportOrder.query.order_by(TransportOrder.priority.desc(), TransportOrder.updated_at.desc()).all()
+    return render_template("dispatcher.html", orders=orders, statuses=status_options(), metrics=order_metrics())
+
+
+@app.route("/client")
+def client_portal():
+    client = request.args.get("client", "Nord Market").strip()
+    clients = [row[0] for row in db.session.query(TransportOrder.client).distinct().order_by(TransportOrder.client).all()]
+    orders = TransportOrder.query.filter_by(client=client).order_by(TransportOrder.updated_at.desc()).all()
+    return render_template("client.html", client=client, clients=clients, orders=orders)
+
+
+@app.route("/manager")
+def manager_report():
+    return render_template(
+        "manager.html",
+        metrics=order_metrics(),
+        orders=TransportOrder.query.order_by(TransportOrder.updated_at.desc()).all(),
+        events=OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(10).all(),
+    )
+
+
+@app.route("/orders/<int:order_id>", methods=["GET", "POST"])
+def order_detail(order_id):
+    order = TransportOrder.query.get_or_404(order_id)
+    if request.method == "POST":
+        old_status = order.status
+        order.status = request.form["status"]
+        order.eta = request.form.get("eta", "").strip() or order.eta
+        order.issue = request.form.get("issue", "").strip()
+        actor = request.form.get("actor", "Dispatcher").strip()
+        note = request.form.get("note", "").strip() or f"Order changed to {order.status}."
+        record_order_event(order, actor, "Manual update", old_status, note)
+        db.session.commit()
+        flash(f"{order.order_no} updated.")
+        return redirect(url_for("order_detail", order_id=order.id))
+
+    return render_template("order_detail.html", order=order, statuses=status_options())
+
+
+@app.route("/api/orders/<int:order_id>/status", methods=["POST"])
+def update_order_status(order_id):
+    order = TransportOrder.query.get_or_404(order_id)
+    data = request.get_json(silent=True) or {}
+    old_status = order.status
+    order.status = data.get("status", order.status)
+    order.eta = data.get("eta", order.eta)
+    order.issue = data.get("issue", order.issue)
+    record_order_event(order, data.get("actor", "Dispatcher"), "Live status update", old_status, data.get("note", "Quick status change."))
+    db.session.commit()
+    return jsonify({"ok": True, "status": order.status, "metrics": order_metrics()})
+
+
+@app.route("/api/report")
+def api_report():
+    events = OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(12).all()
+    orders = TransportOrder.query.order_by(TransportOrder.updated_at.desc()).all()
+    return jsonify(
+        {
+            "metrics": order_metrics(),
+            "events": [
+                {
+                    "order": event.order.order_no,
+                    "client": event.order.client,
+                    "actor": event.actor,
+                    "type": event.event_type,
+                    "from": event.from_status,
+                    "to": event.to_status,
+                    "note": event.note,
+                    "created_at": event.created_at.strftime("%H:%M:%S"),
+                }
+                for event in events
+            ],
+            "orders": [
+                {
+                    "id": order.id,
+                    "order_no": order.order_no,
+                    "client": order.client,
+                    "lane": order.lane,
+                    "status": order.status,
+                    "eta": order.eta,
+                    "issue": order.issue,
+                    "margin": order.margin_eur,
+                }
+                for order in orders
+            ],
+        }
     )
 
 

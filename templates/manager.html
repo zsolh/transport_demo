@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Real-time manager report</p>
+      <h1>Order Change Monitor</h1>
+    </div>
+    <span class="live-pill">Live polling</span>
+  </div>
+
+  <section class="metrics" id="managerMetrics">
+    <article><strong data-metric="active">{{ metrics.active }}</strong><span>Active orders</span></article>
+    <article><strong data-metric="delayed">{{ metrics.delayed }}</strong><span>Delayed</span></article>
+    <article><strong data-metric="revenue">€{{ metrics.revenue }}</strong><span>Revenue</span></article>
+    <article><strong data-metric="margin">€{{ metrics.margin }}</strong><span>Margin</span></article>
+  </section>
+
+  <section class="split manager-split">
+    <div>
+      <div class="section-heading">
+        <h2>Recent Changes</h2>
+      </div>
+      <div class="stack-list" id="eventFeed">
+        {% for event in events %}
+          <article class="mini-row">
+            <strong>{{ event.order.order_no }} · {{ event.to_status }}</strong>
+            <span>{{ event.note }}</span>
+            <small>{{ event.actor }} / {{ event.created_at.strftime('%H:%M:%S') }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div class="section-heading">
+        <h2>Order Health</h2>
+      </div>
+      <div class="stack-list" id="orderHealth">
+        {% for order in orders %}
+          <article class="mini-row">
+            <strong>{{ order.order_no }} · {{ order.status }}</strong>
+            <span>{{ order.client }} / {{ order.lane }}</span>
+            <small>{{ order.eta }}{% if order.issue %} / {{ order.issue }}{% endif %}</small>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

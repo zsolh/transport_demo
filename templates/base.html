@@ -15,8 +15,10 @@
       </a>
       <nav aria-label="Main navigation">
         <a href="{{ url_for('dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('cargo_board') }}">Cargo</a>
-        <a href="{{ url_for('truck_board') }}">Trucks</a>
+        <a href="{{ url_for('operations') }}">Orders</a>
+        <a href="{{ url_for('dispatcher_workspace') }}">Dispatch</a>
+        <a href="{{ url_for('client_portal') }}">Clients</a>
+        <a href="{{ url_for('manager_report') }}">Manager</a>
         <a href="{{ url_for('matches') }}">Matches</a>
       </nav>
     </div>
@@ -38,5 +40,6 @@
   <footer class="footer">
     <div class="container">Simplified browser-based transportation exchange demo for Render.</div>
   </footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

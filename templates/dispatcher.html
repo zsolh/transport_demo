@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Dispatcher workspace</p>
+      <h1>Active Order Console</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('operations') }}">All Orders</a>
+  </div>
+
+  <section class="kanban">
+    {% for bucket in ['Booked', 'In transit', 'Delayed', 'Delivered'] %}
+      <section class="kanban-column">
+        <h2>{{ bucket }}</h2>
+        {% for order in orders if order.status == bucket %}
+          <article class="mini-row dispatch-card">
+            <strong>{{ order.order_no }} · {{ order.client }}</strong>
+            <span>{{ order.lane }}</span>
+            <small>{{ order.driver }} / {{ order.vehicle_plate }} / {{ order.eta }}</small>
+            <form class="quick-update" data-order-id="{{ order.id }}">
+              <select name="status">
+                {% for status in statuses %}
+                  <option value="{{ status }}" {% if order.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+              <input name="eta" value="{{ order.eta }}" aria-label="ETA">
+              <button type="submit">Update</button>
+            </form>
+          </article>
+        {% else %}
+          <p class="empty compact-empty">No orders</p>
+        {% endfor %}
+      </section>
+    {% endfor %}
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}

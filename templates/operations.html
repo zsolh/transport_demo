@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Operations control</p>
+      <h1>Transport Orders</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('dispatcher_workspace') }}">Dispatch Console</a>
+  </div>
+
+  <section class="metrics">
+    <article><strong>{{ metrics.active }}</strong><span>Active</span></article>
+    <article><strong>{{ metrics.delayed }}</strong><span>Delayed</span></article>
+    <article><strong>€{{ metrics.revenue }}</strong><span>Revenue</span></article>
+    <article><strong>{{ metrics.changes }}</strong><span>Changes</span></article>
+  </section>
+
+  <form method="get" class="search-form">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search order, client, dispatcher, lane">
+    <select name="status">
+      <option value="">All statuses</option>
+      {% for status in statuses %}
+        <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Filter</button>
+  </form>
+
+  <div class="order-grid">
+    {% for order in orders %}
+      <article class="order-card">
+        <div class="order-topline">
+          <strong>{{ order.order_no }}</strong>
+          <span class="status {{ order.status|lower|replace(' ', '-') }}">{{ order.status }}</span>
+        </div>
+        <h2>{{ order.client }}</h2>
+        <p>{{ order.cargo }}</p>
+        <dl>
+          <div><dt>Lane</dt><dd>{{ order.lane }}</dd></div>
+          <div><dt>Dispatcher</dt><dd>{{ order.dispatcher }}</dd></div>
+          <div><dt>Carrier</dt><dd>{{ order.carrier }}</dd></div>
+          <div><dt>ETA</dt><dd>{{ order.eta }}</dd></div>
+        </dl>
+        {% if order.issue %}<p class="issue">{{ order.issue }}</p>{% endif %}
+        <a class="button secondary" href="{{ url_for('order_detail', order_id=order.id) }}">Open Order</a>
+      </article>
+    {% else %}
+      <p class="empty">No orders found.</p>
+    {% endfor %}
+  </div>
+{% endblock %}

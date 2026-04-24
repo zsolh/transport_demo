@@ -6,9 +6,10 @@
       <h1>Post freight, publish capacity, and match transport lanes.</h1>
       <p class="lead">A simplified SelexSped-style web demo for dispatchers and carriers, built for desktop and smartphone browsers.</p>
       <div class="actions">
+        <a class="button" href="{{ url_for('operations') }}">Open Orders</a>
+        <a class="button secondary" href="{{ url_for('dispatcher_workspace') }}">Dispatch Console</a>
+        <a class="button quiet" href="{{ url_for('manager_report') }}">Manager Report</a>
         <a class="button" href="{{ url_for('new_cargo') }}">Post Cargo</a>
-        <a class="button secondary" href="{{ url_for('new_truck') }}">Post Truck</a>
-        <a class="button quiet" href="{{ url_for('matches') }}">View Matches</a>
       </div>
     </div>
     <aside class="hero-panel">
@@ -24,10 +25,40 @@
   </section>
 
   <section class="metrics">
+    <article><strong>{{ metrics.active }}</strong><span>Active orders</span></article>
+    <article><strong>{{ metrics.delayed }}</strong><span>Delayed orders</span></article>
+    <article><strong>€{{ metrics.revenue }}</strong><span>Booked revenue</span></article>
+    <article><strong>€{{ metrics.margin }}</strong><span>Planned margin</span></article>
+  </section>
+
+  <section class="split">
+    <div>
+      <div class="section-heading">
+        <h2>Live Order Changes</h2>
+        <a href="{{ url_for('manager_report') }}">Manager view</a>
+      </div>
+      <div class="stack-list">
+        {% for event in recent_events %}
+          <article class="mini-row">
+            <strong>{{ event.order.order_no }} · {{ event.to_status }}</strong>
+            <span>{{ event.note }}</span>
+            <small>{{ event.actor }} / {{ event.created_at.strftime('%H:%M') }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div class="section-heading">
+        <h2>Freight Exchange Snapshot</h2>
+        <a href="{{ url_for('matches') }}">Matches</a>
+      </div>
+      <section class="metrics mini-metrics">
     <article><strong>{{ cargo_count }}</strong><span>Cargo requests</span></article>
     <article><strong>{{ truck_count }}</strong><span>Truck offers</span></article>
     <article><strong>{{ open_cargo }}</strong><span>Open loads</span></article>
     <article><strong>{{ available_trucks }}</strong><span>Available trucks</span></article>
+      </section>
+    </div>
   </section>
 
   <section class="split">

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">New capacity</p>
+      <h1>Post Truck</h1>
+    </div>
+  </div>
+
+  <form method="post" class="card-form">
+    <div class="form-grid">
+      <label>Carrier<input name="carrier" placeholder="Danube Logistics" required></label>
+      <label>Vehicle Type<input name="vehicle_type" placeholder="Mega trailer" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Origin<input name="origin" placeholder="Budapest" required></label>
+      <label>Destination<input name="destination" placeholder="Munich" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Capacity (tons)<input type="number" min="0.1" step="0.1" name="capacity_tons" required></label>
+      <label>Available Date<input type="date" name="available_date" required></label>
+    </div>
+    <label>Contact<input name="contact" placeholder="dispatch@example.com" required></label>
+    <div class="buttons">
+      <button type="submit">Submit Truck</button>
+      <a class="button secondary" href="{{ url_for('truck_board') }}">Back</a>
+    </div>
+  </form>
+{% endblock %}

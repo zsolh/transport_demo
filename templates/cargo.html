@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Freight requests</p>
+      <h1>Cargo Board</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('new_cargo') }}">Post Cargo</a>
+  </div>
+
+  <form method="get" class="search-form">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search cargo, origin, destination">
+    <button type="submit">Filter</button>
+    <a class="button secondary" href="{{ url_for('cargo_board') }}">Reset</a>
+  </form>
+
+  {% if cargo %}
+    <table>
+      <thead>
+        <tr><th>Load</th><th>Lane</th><th>Ready</th><th>Weight</th><th>Volume</th><th>Price</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for item in cargo %}
+          <tr>
+            <td data-label="Load"><strong>{{ item.reference }} · {{ item.title }}</strong><small>{{ item.notes }}</small></td>
+            <td data-label="Lane">{{ item.lane }}</td>
+            <td data-label="Ready">{{ item.ready_date }}</td>
+            <td data-label="Weight">{{ '%.1f'|format(item.weight_tons) }} t</td>
+            <td data-label="Volume">{{ '%.1f'|format(item.volume_m3) }} m³</td>
+            <td data-label="Price">{% if item.price_eur %}€{{ item.price_eur }}{% else %}Offer{% endif %}</td>
+            <td data-label="Status"><span class="status">{{ item.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No cargo requests found.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Carrier capacity</p>
+      <h1>Truck Board</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('new_truck') }}">Post Truck</a>
+  </div>
+
+  <form method="get" class="search-form">
+    <input type="text" name="search" value="{{ search }}" placeholder="Search carrier, origin, destination">
+    <button type="submit">Filter</button>
+    <a class="button secondary" href="{{ url_for('truck_board') }}">Reset</a>
+  </form>
+
+  {% if trucks %}
+    <table>
+      <thead>
+        <tr><th>Carrier</th><th>Vehicle</th><th>Lane</th><th>Capacity</th><th>Available</th><th>Contact</th><th>Status</th></tr>
+      </thead>
+      <tbody>
+        {% for item in trucks %}
+          <tr>
+            <td data-label="Carrier"><strong>{{ item.carrier }}</strong></td>
+            <td data-label="Vehicle">{{ item.vehicle_type }}</td>
+            <td data-label="Lane">{{ item.lane }}</td>
+            <td data-label="Capacity">{{ '%.1f'|format(item.capacity_tons) }} t</td>
+            <td data-label="Available">{{ item.available_date }}</td>
+            <td data-label="Contact">{{ item.contact }}</td>
+            <td data-label="Status"><span class="status available">{{ item.status }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No truck offers found.</p>
+  {% endif %}
+{% endblock %}

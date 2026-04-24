@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Lane matching</p>
+      <h1>Suggested Matches</h1>
+    </div>
+    <a class="button compact" href="{{ url_for('new_cargo') }}">Add Cargo</a>
+  </div>
+
+  {% if matches %}
+    <table>
+      <thead>
+        <tr><th>Cargo</th><th>Truck</th><th>Lane</th><th>Timing</th><th>Fit</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        {% for match in matches %}
+          <tr>
+            <td data-label="Cargo"><strong>{{ match.cargo.title }}</strong><small>{{ '%.1f'|format(match.cargo.weight_tons) }} t</small></td>
+            <td data-label="Truck">{{ match.truck.carrier }}</td>
+            <td data-label="Lane">{{ match.cargo.lane }}</td>
+            <td data-label="Timing">{{ match.cargo.ready_date }} / {{ match.truck.available_date }}</td>
+            <td data-label="Fit"><span class="status match">{{ match.quality }} {{ match.score }}/7</span></td>
+            <td data-label="Reason">{{ match.reasons }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No matches yet. Add more cargo requests or truck offers to generate suggestions.</p>
+  {% endif %}
+{% endblock %}

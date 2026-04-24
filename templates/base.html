@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Transport Demo</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container nav-shell">
+      <a class="brand" href="{{ url_for('dashboard') }}">
+        <span class="brand-mark">TD</span>
+        <span>Transport Demo</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('cargo_board') }}">Cargo</a>
+        <a href="{{ url_for('truck_board') }}">Trucks</a>
+        <a href="{{ url_for('matches') }}">Matches</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">Simplified browser-based transportation exchange demo for Render.</div>
+  </footer>
+</body>
+</html>

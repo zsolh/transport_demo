@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Transport exchange</p>
+      <h1>Post freight, publish capacity, and match transport lanes.</h1>
+      <p class="lead">A simplified SelexSped-style web demo for dispatchers and carriers, built for desktop and smartphone browsers.</p>
+      <div class="actions">
+        <a class="button" href="{{ url_for('new_cargo') }}">Post Cargo</a>
+        <a class="button secondary" href="{{ url_for('new_truck') }}">Post Truck</a>
+        <a class="button quiet" href="{{ url_for('matches') }}">View Matches</a>
+      </div>
+    </div>
+    <aside class="hero-panel">
+      <span>Best demo match</span>
+      {% if matches %}
+        <strong>{{ matches[0].cargo.lane }}</strong>
+        <small>{{ matches[0].truck.carrier }} / {{ matches[0].quality }} fit</small>
+      {% else %}
+        <strong>No match yet</strong>
+        <small>Add cargo or trucks to generate matches.</small>
+      {% endif %}
+    </aside>
+  </section>
+
+  <section class="metrics">
+    <article><strong>{{ cargo_count }}</strong><span>Cargo requests</span></article>
+    <article><strong>{{ truck_count }}</strong><span>Truck offers</span></article>
+    <article><strong>{{ open_cargo }}</strong><span>Open loads</span></article>
+    <article><strong>{{ available_trucks }}</strong><span>Available trucks</span></article>
+  </section>
+
+  <section class="split">
+    <div>
+      <div class="section-heading">
+        <h2>Newest Cargo</h2>
+        <a href="{{ url_for('cargo_board') }}">All cargo</a>
+      </div>
+      <div class="stack-list">
+        {% for item in newest_cargo %}
+          <article class="mini-row">
+            <strong>{{ item.reference }} · {{ item.title }}</strong>
+            <span>{{ item.lane }}</span>
+            <small>{{ '%.1f'|format(item.weight_tons) }} t / ready {{ item.ready_date }}</small>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+    <div>
+      <div class="section-heading">
+        <h2>Newest Trucks</h2>
+        <a href="{{ url_for('truck_board') }}">All trucks</a>
+      </div>
+      <div class="stack-list">
+        {% for item in newest_trucks %}
+          <article class="mini-row">
+            <strong>{{ item.carrier }}</strong>
+            <span>{{ item.lane }}</span>
+            <small>{{ item.vehicle_type }} / {{ '%.1f'|format(item.capacity_tons) }} t</small>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endblock %}

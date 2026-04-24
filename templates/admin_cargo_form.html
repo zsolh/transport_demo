@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Admin cargo</p>
+      <h1>{% if item %}Edit {{ item.reference }}{% else %}New Cargo{% endif %}</h1>
+    </div>
+    <a class="button secondary compact" href="{{ url_for('admin_console') }}">Back</a>
+  </div>
+
+  <form method="post" class="card-form">
+    <div class="form-grid">
+      <label>Reference<input name="reference" value="{{ item.reference if item else '' }}" placeholder="C-1004" required></label>
+      <label>Title<input name="title" value="{{ item.title if item else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Origin<input name="origin" value="{{ item.origin if item else '' }}" required></label>
+      <label>Destination<input name="destination" value="{{ item.destination if item else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Weight (tons)<input type="number" min="0.1" step="0.1" name="weight_tons" value="{{ item.weight_tons if item else '' }}" required></label>
+      <label>Volume (m³)<input type="number" min="0.1" step="0.1" name="volume_m3" value="{{ item.volume_m3 if item else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Ready Date<input type="date" name="ready_date" value="{{ item.ready_date if item else '' }}" required></label>
+      <label>Price EUR<input type="number" min="0" name="price_eur" value="{{ item.price_eur if item and item.price_eur else '' }}"></label>
+    </div>
+    <label>Status
+      <select name="status">
+        {% for status in statuses %}
+          <option value="{{ status }}" {% if item and item.status == status %}selected{% endif %}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Notes<textarea name="notes">{{ item.notes if item else '' }}</textarea></label>
+    <button type="submit">{% if item %}Save Cargo{% else %}Create Cargo{% endif %}</button>
+  </form>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Admin console</p>
+      <h1>Data Control Center</h1>
+    </div>
+    <form method="post" action="{{ url_for('admin_reset_demo') }}" class="inline-form">
+      <button class="danger" type="submit">Reset Demo Data</button>
+    </form>
+  </div>
+
+  <section class="metrics">
+    <article><strong>{{ orders|length }}</strong><span>Orders</span></article>
+    <article><strong>{{ cargo|length }}</strong><span>Cargo rows</span></article>
+    <article><strong>{{ trucks|length }}</strong><span>Truck rows</span></article>
+    <article><strong>{{ metrics.changes }}</strong><span>Order events</span></article>
+  </section>
+
+  <section class="admin-section">
+    <div class="section-heading">
+      <h2>Transport Orders</h2>
+      <a class="button compact" href="{{ url_for('admin_new_order') }}">New Order</a>
+    </div>
+    <div class="admin-list">
+      {% for order in orders %}
+        <article class="admin-row">
+          <div>
+            <strong>{{ order.order_no }} · {{ order.client }}</strong>
+            <span>{{ order.lane }} / {{ order.status }} / {{ order.dispatcher }}</span>
+          </div>
+          <div class="admin-actions">
+            <a class="button secondary compact" href="{{ url_for('admin_edit_order', order_id=order.id) }}">Edit</a>
+            <form method="post" action="{{ url_for('admin_delete_order', order_id=order.id) }}">
+              <button class="danger compact" type="submit">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="split">
+    <div class="admin-section">
+      <div class="section-heading">
+        <h2>Cargo</h2>
+        <a class="button compact" href="{{ url_for('admin_new_cargo') }}">New Cargo</a>
+      </div>
+      <div class="admin-list">
+        {% for item in cargo %}
+          <article class="admin-row compact-row">
+            <div>
+              <strong>{{ item.reference }} · {{ item.title }}</strong>
+              <span>{{ item.lane }} / {{ item.status }}</span>
+            </div>
+            <div class="admin-actions">
+              <a class="button secondary compact" href="{{ url_for('admin_edit_cargo', cargo_id=item.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('admin_delete_cargo', cargo_id=item.id) }}"><button class="danger compact" type="submit">Delete</button></form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="admin-section">
+      <div class="section-heading">
+        <h2>Trucks</h2>
+        <a class="button compact" href="{{ url_for('admin_new_truck') }}">New Truck</a>
+      </div>
+      <div class="admin-list">
+        {% for item in trucks %}
+          <article class="admin-row compact-row">
+            <div>
+              <strong>{{ item.carrier }} · {{ item.vehicle_type }}</strong>
+              <span>{{ item.lane }} / {{ item.status }}</span>
+            </div>
+            <div class="admin-actions">
+              <a class="button secondary compact" href="{{ url_for('admin_edit_truck', truck_id=item.id) }}">Edit</a>
+              <form method="post" action="{{ url_for('admin_delete_truck', truck_id=item.id) }}"><button class="danger compact" type="submit">Delete</button></form>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="section-heading">
+      <h2>Recent Admin-Relevant Events</h2>
+    </div>
+    <div class="stack-list">
+      {% for event in events %}
+        <article class="mini-row">
+          <strong>{{ event.order.order_no }} · {{ event.event_type }}</strong>
+          <span>{{ event.note }}</span>
+          <small>{{ event.actor }} / {{ event.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+        </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

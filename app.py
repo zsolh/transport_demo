@@ -4,6 +4,7 @@ from datetime import datetime
 from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 
 app = Flask(__name__, static_folder="static", static_url_path="/static")
@@ -354,6 +355,56 @@ def record_order_event(order, actor, event_type, old_status, note):
     )
 
 
+def cargo_from_form(cargo=None):
+    cargo = cargo or Cargo()
+    cargo.reference = request.form["reference"].strip()
+    cargo.title = request.form["title"].strip()
+    cargo.origin = request.form["origin"].strip()
+    cargo.destination = request.form["destination"].strip()
+    cargo.weight_tons = float(request.form["weight_tons"])
+    cargo.volume_m3 = float(request.form["volume_m3"])
+    cargo.ready_date = request.form["ready_date"]
+    cargo.price_eur = int(request.form["price_eur"]) if request.form.get("price_eur") else None
+    cargo.status = request.form.get("status", "Open")
+    cargo.notes = request.form.get("notes", "").strip()
+    return cargo
+
+
+def truck_from_form(truck=None):
+    truck = truck or Truck()
+    truck.carrier = request.form["carrier"].strip()
+    truck.vehicle_type = request.form["vehicle_type"].strip()
+    truck.origin = request.form["origin"].strip()
+    truck.destination = request.form["destination"].strip()
+    truck.capacity_tons = float(request.form["capacity_tons"])
+    truck.available_date = request.form["available_date"]
+    truck.contact = request.form["contact"].strip()
+    truck.status = request.form.get("status", "Available")
+    return truck
+
+
+def order_from_form(order=None):
+    order = order or TransportOrder()
+    order.order_no = request.form["order_no"].strip()
+    order.client = request.form["client"].strip()
+    order.dispatcher = request.form["dispatcher"].strip()
+    order.carrier = request.form["carrier"].strip()
+    order.driver = request.form["driver"].strip()
+    order.vehicle_plate = request.form["vehicle_plate"].strip()
+    order.origin = request.form["origin"].strip()
+    order.destination = request.form["destination"].strip()
+    order.cargo = request.form["cargo"].strip()
+    order.pickup_date = request.form["pickup_date"]
+    order.delivery_date = request.form["delivery_date"]
+    order.price_eur = int(request.form["price_eur"])
+    order.margin_eur = int(request.form["margin_eur"])
+    order.status = request.form.get("status", "Booked")
+    order.priority = request.form.get("priority", "Normal")
+    order.eta = request.form.get("eta", "").strip() or "On schedule"
+    order.issue = request.form.get("issue", "").strip()
+    return order
+
+
 @app.route("/")
 def dashboard():
     return render_template(
@@ -489,6 +540,140 @@ def api_report():
     )
 
 
+@app.route("/admin")
+def admin_console():
+    return render_template(
+        "admin.html",
+        orders=TransportOrder.query.order_by(TransportOrder.updated_at.desc()).all(),
+        cargo=Cargo.query.order_by(Cargo.id.desc()).all(),
+        trucks=Truck.query.order_by(Truck.id.desc()).all(),
+        events=OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(8).all(),
+        metrics=order_metrics(),
+    )
+
+
+@app.route("/admin/orders/new", methods=["GET", "POST"])
+def admin_new_order():
+    if request.method == "POST":
+        order = order_from_form()
+        db.session.add(order)
+        try:
+            db.session.flush()
+            record_order_event(order, "Admin console", "Order created", "", f"{order.order_no} created.")
+            db.session.commit()
+            flash("Order created.")
+            return redirect(url_for("admin_console"))
+        except IntegrityError:
+            db.session.rollback()
+            flash("Order number already exists.")
+
+    return render_template("admin_order_form.html", order=None, statuses=status_options(), priorities=["Low", "Normal", "High", "Critical"])
+
+
+@app.route("/admin/orders/<int:order_id>/edit", methods=["GET", "POST"])
+def admin_edit_order(order_id):
+    order = TransportOrder.query.get_or_404(order_id)
+    if request.method == "POST":
+        old_status = order.status
+        order_from_form(order)
+        try:
+            record_order_event(order, "Admin console", "Admin edit", old_status, request.form.get("admin_note", "Order edited from admin console.").strip())
+            db.session.commit()
+            flash("Order updated.")
+            return redirect(url_for("admin_console"))
+        except IntegrityError:
+            db.session.rollback()
+            flash("Order number already exists.")
+
+    return render_template("admin_order_form.html", order=order, statuses=status_options(), priorities=["Low", "Normal", "High", "Critical"])
+
+
+@app.route("/admin/orders/<int:order_id>/delete", methods=["POST"])
+def admin_delete_order(order_id):
+    order = TransportOrder.query.get_or_404(order_id)
+    OrderEvent.query.filter_by(order_id=order.id).delete()
+    db.session.delete(order)
+    db.session.commit()
+    flash("Order deleted.")
+    return redirect(url_for("admin_console"))
+
+
+@app.route("/admin/cargo/new", methods=["GET", "POST"])
+def admin_new_cargo():
+    if request.method == "POST":
+        db.session.add(cargo_from_form())
+        db.session.commit()
+        flash("Cargo created.")
+        return redirect(url_for("admin_console"))
+
+    return render_template("admin_cargo_form.html", item=None, statuses=["Open", "Quoted", "Assigned", "Closed", "Cancelled"])
+
+
+@app.route("/admin/cargo/<int:cargo_id>/edit", methods=["GET", "POST"])
+def admin_edit_cargo(cargo_id):
+    cargo = Cargo.query.get_or_404(cargo_id)
+    if request.method == "POST":
+        cargo_from_form(cargo)
+        db.session.commit()
+        flash("Cargo updated.")
+        return redirect(url_for("admin_console"))
+
+    return render_template("admin_cargo_form.html", item=cargo, statuses=["Open", "Quoted", "Assigned", "Closed", "Cancelled"])
+
+
+@app.route("/admin/cargo/<int:cargo_id>/delete", methods=["POST"])
+def admin_delete_cargo(cargo_id):
+    cargo = Cargo.query.get_or_404(cargo_id)
+    db.session.delete(cargo)
+    db.session.commit()
+    flash("Cargo deleted.")
+    return redirect(url_for("admin_console"))
+
+
+@app.route("/admin/trucks/new", methods=["GET", "POST"])
+def admin_new_truck():
+    if request.method == "POST":
+        db.session.add(truck_from_form())
+        db.session.commit()
+        flash("Truck created.")
+        return redirect(url_for("admin_console"))
+
+    return render_template("admin_truck_form.html", item=None, statuses=["Available", "Booked", "Inactive", "Maintenance"])
+
+
+@app.route("/admin/trucks/<int:truck_id>/edit", methods=["GET", "POST"])
+def admin_edit_truck(truck_id):
+    truck = Truck.query.get_or_404(truck_id)
+    if request.method == "POST":
+        truck_from_form(truck)
+        db.session.commit()
+        flash("Truck updated.")
+        return redirect(url_for("admin_console"))
+
+    return render_template("admin_truck_form.html", item=truck, statuses=["Available", "Booked", "Inactive", "Maintenance"])
+
+
+@app.route("/admin/trucks/<int:truck_id>/delete", methods=["POST"])
+def admin_delete_truck(truck_id):
+    truck = Truck.query.get_or_404(truck_id)
+    db.session.delete(truck)
+    db.session.commit()
+    flash("Truck deleted.")
+    return redirect(url_for("admin_console"))
+
+
+@app.route("/admin/reset-demo", methods=["POST"])
+def admin_reset_demo():
+    OrderEvent.query.delete()
+    TransportOrder.query.delete()
+    Cargo.query.delete()
+    Truck.query.delete()
+    db.session.commit()
+    seed_demo_data()
+    flash("Demo data reset.")
+    return redirect(url_for("admin_console"))
+
+
 @app.route("/cargo")
 def cargo_board():
     query = request.args.get("search", "").strip()
@@ -506,18 +691,7 @@ def truck_board():
 @app.route("/cargo/new", methods=["GET", "POST"])
 def new_cargo():
     if request.method == "POST":
-        cargo = Cargo(
-            reference=request.form["reference"].strip(),
-            title=request.form["title"].strip(),
-            origin=request.form["origin"].strip(),
-            destination=request.form["destination"].strip(),
-            weight_tons=float(request.form["weight_tons"]),
-            volume_m3=float(request.form["volume_m3"]),
-            ready_date=request.form["ready_date"],
-            price_eur=int(request.form["price_eur"]) if request.form.get("price_eur") else None,
-            notes=request.form.get("notes", "").strip(),
-        )
-        db.session.add(cargo)
+        db.session.add(cargo_from_form())
         db.session.commit()
         flash("Cargo request published.")
         return redirect(url_for("cargo_board"))
@@ -528,16 +702,7 @@ def new_cargo():
 @app.route("/trucks/new", methods=["GET", "POST"])
 def new_truck():
     if request.method == "POST":
-        truck = Truck(
-            carrier=request.form["carrier"].strip(),
-            vehicle_type=request.form["vehicle_type"].strip(),
-            origin=request.form["origin"].strip(),
-            destination=request.form["destination"].strip(),
-            capacity_tons=float(request.form["capacity_tons"]),
-            available_date=request.form["available_date"],
-            contact=request.form["contact"].strip(),
-        )
-        db.session.add(truck)
+        db.session.add(truck_from_form())
         db.session.commit()
         flash("Truck offer published.")
         return redirect(url_for("truck_board"))

@@ -9,6 +9,7 @@ A simplified browser-based transportation exchange app inspired by freight-board
 - Client portal for shipment tracking by customer
 - Manager report with live polling for recent order changes and order health
 - Transport order file with change history and manual update workflow
+- Admin console for creating, editing, deleting, and resetting demo data
 - Cargo posting form with lane, weight, volume, date, and price
 - Truck posting form with vehicle type, lane, capacity, date, and contact
 - Simple matching score based on origin, destination, capacity, and date
@@ -21,6 +22,7 @@ A simplified browser-based transportation exchange app inspired by freight-board
 - `/dispatcher` - dispatcher workspace with quick status updates
 - `/client` - client shipment portal
 - `/manager` - live manager report
+- `/admin` - admin console for manipulating demo data
 - `/cargo` and `/trucks` - freight exchange demo boards
 
 ## Run Locally

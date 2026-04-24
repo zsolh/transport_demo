@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Admin truck</p>
+      <h1>{% if item %}Edit {{ item.carrier }}{% else %}New Truck{% endif %}</h1>
+    </div>
+    <a class="button secondary compact" href="{{ url_for('admin_console') }}">Back</a>
+  </div>
+
+  <form method="post" class="card-form">
+    <div class="form-grid">
+      <label>Carrier<input name="carrier" value="{{ item.carrier if item else '' }}" required></label>
+      <label>Vehicle Type<input name="vehicle_type" value="{{ item.vehicle_type if item else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Origin<input name="origin" value="{{ item.origin if item else '' }}" required></label>
+      <label>Destination<input name="destination" value="{{ item.destination if item else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Capacity (tons)<input type="number" min="0.1" step="0.1" name="capacity_tons" value="{{ item.capacity_tons if item else '' }}" required></label>
+      <label>Available Date<input type="date" name="available_date" value="{{ item.available_date if item else '' }}" required></label>
+    </div>
+    <label>Contact<input name="contact" value="{{ item.contact if item else '' }}" required></label>
+    <label>Status
+      <select name="status">
+        {% for status in statuses %}
+          <option value="{{ status }}" {% if item and item.status == status %}selected{% endif %}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">{% if item %}Save Truck{% else %}Create Truck{% endif %}</button>
+  </form>
+{% endblock %}

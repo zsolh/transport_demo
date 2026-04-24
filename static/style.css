@@ -205,6 +205,17 @@ button:hover {
   min-height: 42px;
 }
 
+button.danger,
+.button.danger {
+  background: #dc2626;
+  color: white;
+}
+
+button.danger:hover,
+.button.danger:hover {
+  background: #991b1b;
+}
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -575,6 +586,54 @@ dd {
   align-content: start;
 }
 
+.inline-form {
+  margin: 0;
+}
+
+.admin-section {
+  margin: 24px 0;
+}
+
+.admin-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  box-shadow: var(--shadow);
+}
+
+.admin-row strong,
+.admin-row span {
+  display: block;
+}
+
+.admin-row span {
+  margin-top: 5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.admin-actions form {
+  margin: 0;
+}
+
 .diagram-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -754,7 +813,7 @@ dd {
   nav {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   nav a {
@@ -800,7 +859,22 @@ dd {
     flex-direction: column;
   }
 
-  .page-title .button {
+  .page-title .button,
+  .page-title button {
+    width: 100%;
+  }
+
+  .admin-row {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-actions {
+    justify-content: stretch;
+  }
+
+  .admin-actions .button,
+  .admin-actions button,
+  .admin-actions form {
     width: 100%;
   }
 

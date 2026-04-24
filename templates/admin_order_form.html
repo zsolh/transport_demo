@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block content %}
+  <div class="page-title">
+    <div>
+      <p class="eyebrow">Admin order</p>
+      <h1>{% if order %}Edit {{ order.order_no }}{% else %}New Transport Order{% endif %}</h1>
+    </div>
+    <a class="button secondary compact" href="{{ url_for('admin_console') }}">Back</a>
+  </div>
+
+  <form method="post" class="card-form">
+    <div class="form-grid">
+      <label>Order No<input name="order_no" value="{{ order.order_no if order else '' }}" placeholder="O-24004" required></label>
+      <label>Client<input name="client" value="{{ order.client if order else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Dispatcher<input name="dispatcher" value="{{ order.dispatcher if order else '' }}" required></label>
+      <label>Carrier<input name="carrier" value="{{ order.carrier if order else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Driver<input name="driver" value="{{ order.driver if order else '' }}" required></label>
+      <label>Vehicle Plate<input name="vehicle_plate" value="{{ order.vehicle_plate if order else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Origin<input name="origin" value="{{ order.origin if order else '' }}" required></label>
+      <label>Destination<input name="destination" value="{{ order.destination if order else '' }}" required></label>
+    </div>
+    <label>Cargo<input name="cargo" value="{{ order.cargo if order else '' }}" required></label>
+    <div class="form-grid">
+      <label>Pickup Date<input type="date" name="pickup_date" value="{{ order.pickup_date if order else '' }}" required></label>
+      <label>Delivery Date<input type="date" name="delivery_date" value="{{ order.delivery_date if order else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Price EUR<input type="number" min="0" name="price_eur" value="{{ order.price_eur if order else '' }}" required></label>
+      <label>Margin EUR<input type="number" min="0" name="margin_eur" value="{{ order.margin_eur if order else '' }}" required></label>
+    </div>
+    <div class="form-grid">
+      <label>Status
+        <select name="status">
+          {% for status in statuses %}
+            <option value="{{ status }}" {% if order and order.status == status %}selected{% endif %}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Priority
+        <select name="priority">
+          {% for priority in priorities %}
+            <option value="{{ priority }}" {% if order and order.priority == priority %}selected{% endif %}>{{ priority }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </div>
+    <label>ETA<input name="eta" value="{{ order.eta if order else 'On schedule' }}"></label>
+    <label>Issue<textarea name="issue">{{ order.issue if order else '' }}</textarea></label>
+    <label>Admin Note<textarea name="admin_note" placeholder="Optional change note for the manager event log"></textarea></label>
+    <button type="submit">{% if order %}Save Order{% else %}Create Order{% endif %}</button>
+  </form>
+{% endblock %}

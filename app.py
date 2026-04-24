@@ -309,6 +309,34 @@ def order_metrics():
     }
 
 
+def manager_chart_data(orders, events):
+    statuses = status_options()
+    status_counts = [{"label": status, "value": sum(1 for order in orders if order.status == status)} for status in statuses]
+    dispatcher_names = sorted({order.dispatcher for order in orders})
+    dispatcher_workload = [
+        {"label": name, "value": sum(1 for order in orders if order.dispatcher == name)}
+        for name in dispatcher_names
+    ]
+    finance = [
+        {"label": order.order_no, "revenue": order.price_eur, "margin": order.margin_eur}
+        for order in orders
+    ]
+    activity = []
+    for event in reversed(events):
+        existing = next((item for item in activity if item["label"] == event.created_at.strftime("%H:%M")), None)
+        if existing:
+            existing["value"] += 1
+        else:
+            activity.append({"label": event.created_at.strftime("%H:%M"), "value": 1})
+
+    return {
+        "status": status_counts,
+        "dispatchers": dispatcher_workload,
+        "finance": finance,
+        "activity": activity,
+    }
+
+
 def status_options():
     return ["Booked", "Assigned", "Loading", "In transit", "Delayed", "Delivered", "Cancelled"]
 
@@ -381,11 +409,14 @@ def client_portal():
 
 @app.route("/manager")
 def manager_report():
+    orders = TransportOrder.query.order_by(TransportOrder.updated_at.desc()).all()
+    events = OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(10).all()
     return render_template(
         "manager.html",
         metrics=order_metrics(),
-        orders=TransportOrder.query.order_by(TransportOrder.updated_at.desc()).all(),
-        events=OrderEvent.query.order_by(OrderEvent.created_at.desc()).limit(10).all(),
+        orders=orders,
+        events=events,
+        charts=manager_chart_data(orders, events),
     )
 
 
@@ -427,6 +458,7 @@ def api_report():
     return jsonify(
         {
             "metrics": order_metrics(),
+            "charts": manager_chart_data(orders, events),
             "events": [
                 {
                     "order": event.order.order_no,

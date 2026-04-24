@@ -15,6 +15,36 @@
     <article><strong data-metric="margin">€{{ metrics.margin }}</strong><span>Margin</span></article>
   </section>
 
+  <section class="diagram-grid" aria-label="Manager report diagrams">
+    <article class="diagram-panel">
+      <div class="section-heading compact-heading">
+        <h2>Status Mix</h2>
+      </div>
+      <div class="donut-wrap">
+        <div class="donut-chart" id="statusDonut" aria-label="Order status distribution"></div>
+        <div class="legend-list" id="statusLegend"></div>
+      </div>
+    </article>
+    <article class="diagram-panel">
+      <div class="section-heading compact-heading">
+        <h2>Revenue vs Margin</h2>
+      </div>
+      <div class="bar-chart" id="financeBars"></div>
+    </article>
+    <article class="diagram-panel">
+      <div class="section-heading compact-heading">
+        <h2>Dispatcher Load</h2>
+      </div>
+      <div class="horizontal-bars" id="dispatcherBars"></div>
+    </article>
+    <article class="diagram-panel">
+      <div class="section-heading compact-heading">
+        <h2>Change Activity</h2>
+      </div>
+      <div class="spark-bars" id="activityBars"></div>
+    </article>
+  </section>
+
   <section class="split manager-split">
     <div>
       <div class="section-heading">
@@ -48,5 +78,8 @@
 {% endblock %}
 
 {% block scripts %}
+  <script>
+    window.initialCharts = {{ charts|tojson }};
+  </script>
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}
